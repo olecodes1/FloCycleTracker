@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { QRCodeSVG } from 'qrcode.react';
 import { signOut } from 'next-auth/react';
 import { getState, startPeriod, endPeriod, deletePeriod, saveLog, deleteLog, saveProfile, createShareLink, revokeShareLink } from '@/lib/actions';
 import { addDays } from '@/lib/dates';
@@ -304,8 +305,9 @@ export default function TrackerApp({ initial }: { initial: AppState }) {
 
 function SharePanel({ S, refresh }: { S: AppState; refresh: () => Promise<void> }) {
   const [msg, setMsg] = useState('');
+  const origin = useSyncExternalStore(() => () => {}, () => window.location.origin, () => '');
   const active = S.share && !S.share.revoked_at ? S.share : null;
-  const url = active && typeof window !== 'undefined' ? `${window.location.origin}/share/${active.token}` : '';
+  const url = active && origin ? `${origin}/share/${active.token}` : '';
 
   async function copy() {
     if (!url) return;
@@ -326,6 +328,14 @@ function SharePanel({ S, refresh }: { S: AppState; refresh: () => Promise<void> 
           <code style={{ wordBreak: 'break-all', fontSize: 12 }}>{url}</code>
           {S.share?.created_at ? (
             <p className="small muted mt-2 mb-2">Created {new Date(S.share.created_at).toLocaleDateString('en-ZA', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+          ) : null}
+          {url ? (
+            <div className="text-center mt-3">
+              <div style={{ display: 'inline-block', padding: 12, background: '#fff', borderRadius: 16, boxShadow: '0 4px 14px rgba(214,51,108,.15)' }}>
+                <QRCodeSVG value={url} size={168} level="M" marginSize={0} bgColor="#ffffff" fgColor="#3b1d2e" title="Partner sharing QR code" />
+              </div>
+              <p className="small muted mt-2 mb-0">Scan this code with a phone camera to open the partner view.</p>
+            </div>
           ) : null}
           <div className="d-grid gap-2 mt-2" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <button className="btn btn-ghost" onClick={copy}>Copy</button>
