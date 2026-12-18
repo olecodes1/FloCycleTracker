@@ -17,17 +17,30 @@ export default function RegisterPage() {
     e.preventDefault();
     setLoading(true);
     setError('');
+    let result: { ok: boolean; error?: string };
     try {
-      await registerUser({ name, email, password });
+      result = await registerUser({ name, email, password });
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Registration failed');
+      setError(err instanceof Error ? err.message : 'Registration failed. Check your connection and try again.');
       setLoading(false);
       return;
     }
-    const res = await signIn('credentials', { email, password, redirect: false });
+    if (!result.ok) {
+      setError(result.error || 'Registration failed.');
+      setLoading(false);
+      return;
+    }
+    let res: { error?: string; ok?: boolean; status?: number } | undefined;
+    try {
+      res = await signIn('credentials', { email, password, redirect: false });
+    } catch {
+      setLoading(false);
+      setError('Account created, but sign-in failed. Go to Sign in and try again.');
+      return;
+    }
     setLoading(false);
     if (res?.error) {
-      setError('Account created but sign-in failed.');
+      setError('Account created, but sign-in failed. Go to Sign in and try again.');
       return;
     }
     router.push('/');

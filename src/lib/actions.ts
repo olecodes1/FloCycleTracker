@@ -226,21 +226,44 @@ export async function revokeShareLink() {
   return { ok: true };
 }
 
-export async function registerUser(input: { email: string; password: string; name?: string }) {
-  const email = String(input.email ?? '').trim().toLowerCase();
-  const password = String(input.password ?? '');
-  const name = String(input.name ?? 'You').trim().slice(0, 60) || 'You';
-  if (!email || !password) throw new Error('Email and password required');
-  if (password.length < 6) throw new Error('Password too short');
-  const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
-  if (existing.length) throw new Error('Email already registered');
-  // First account becomes superuser. SUPERUSER_EMAIL can also name the superuser.
-  const superEmail = (process.env.SUPERUSER_EMAIL ?? '').trim().toLowerCase();
-  const admins = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(eq(users.role, 'superadmin'));
-  const role = superEmail && email === superEmail ? 'superadmin' : (admins[0]?.n ?? 0) === 0 ? 'superadmin' : 'user';
-  const hash = await bcrypt.hash(password, 12);
-  const inserted = await db.insert(users).values({ displayName: name, email, passwordHash: hash, role }).returning();
-  const user = inserted[0];
-  await db.insert(profiles).values({ userId: user.id, name });
-  return { ok: true };
+export interface RegisterResult {
+  ok: boolean;
+  error?: string;
+}
+
+export async function registerUser(input: { email: string; password: string; name?: string }): Promise<RegisterResult> {
+  const email = String(input?.email ?? '').trim().toLowerCase();
+  const password = String(input?.password ?? '');
+  const name = String(input?.name ?? 'You').trim().slice(0, 60) || 'You';
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, error: 'Enter a valid email address.' };
+  if (!password) return { ok: false, error: 'Enter a password.' };
+  if (password.length < 6) return { ok: false, error: 'Password must be at least 6 characters.' };
+  try {
+    const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
+    if (existing.length) return { ok: false, error: 'This email is already registered. Sign in instead.' };
+    // First account becomes superuser. SUPERUSER_EMAIL can also name the superuser.
+    const superEmail = (process.env.SUPERUSER_EMAIL ?? '').trim().toLowerCase();
+    const admins = await db.select({ n: sql<number>`count(*)::int` }).from(users).where(eq(users.role, 'superadmin'));
+    const role = superEmail && email === superEmail ? 'superadmin' : (admins[0]?.n ?? 0) === 0 ? 'superadmin' : 'user';
+    const hash = await bcrypt.hash(password, 12);
+    await db.transaction(async (tx) => {
+      const inserted = await tx.insert(users).values({ displayName: name, email, passwordHash: hash, role }).returning({ id: users.id });
+      await tx.insert(profiles).values({ userId: inserted[0].id, name });
+    });
+    return { ok: true };
+  } catch (err: unknown) {
+    console.error('[registerUser] failed:', err);
+    const e = err as { code?: string; message?: string; cause?: { code?: string; message?: string } };
+    const code = e?.code ?? e?.cause?.code;
+    const message = `${e?.message ?? ''} ${e?.cause?.message ?? ''}`;
+    if (code === '23505') return { ok: false, error: 'This email is already registered. Sign in instead.' };
+    if (code === '42P01') return { ok: false, error: 'The database tables are missing. Run npm run db:push with the production database URL.' };
+    if (!process.env.POSTGRES_URL && !process.env.DATABASE_URL) return { ok: false, error: 'The database is not configured. Set POSTGRES_URL in the hosting environment.' };
+    if (code === '28P01' || code === '28000') return { ok: false, error: 'The database refused the sign-in. Check POSTGRES_URL in the hosting environment.' };
+    if (code === '3D000') return { ok: false, error: 'The database was not found. Check POSTGRES_URL in the hosting environment.' };
+    if (code === 'ECONNREFUSED' || code === 'ENOTFOUND' || code === 'ETIMEDOUT' || code === 'ECONNRESET' || /connect/i.test(message)) {
+      return { ok: false, error: 'Cannot reach the database. Check POSTGRES_URL and the database status.' };
+    }
+    return { ok: false, error: 'Could not create the account. Check the server logs and try again.' };
+  }
 }
