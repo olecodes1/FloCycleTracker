@@ -67,7 +67,15 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
         <p className="small muted text-center mb-0" style={{ letterSpacing: '.04em', textTransform: 'uppercase' }}>Partner view · read only</p>
         <h1 className="text-center mt-1">{name}&apos;s cycle</h1>
         <p className="muted text-center">{dateLine}</p>
-        <svg viewBox="0 0 180 180" className="ring" role="img" aria-label={`Cycle day ${day}, ${phaseLabel}`}>
+        <svg viewBox="0 0 180 180" className="cycle-ring" role="img" aria-label={`Cycle day ${day}, ${phaseLabel}`}>
+          <defs>
+            <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor="#FF8AB0" />
+              <stop offset="55%" stopColor="#D6336C" />
+              <stop offset="100%" stopColor="#7C3AED" />
+            </linearGradient>
+          </defs>
+          <circle cx="90" cy="90" r="62" className="ring-core" />
           <circle cx="90" cy="90" r={r} className="ring-bg" />
           <circle cx="90" cy="90" r={r} className="ring-fg" strokeDasharray={`${(c * pct).toFixed(1)} ${c.toFixed(1)}`} transform="rotate(-90 90 90)" />
           <text x="90" y="88" className="ring-day">Day {day}</text>

@@ -74,7 +74,15 @@ export default function TrackerApp({ initial }: { initial: AppState }) {
   function ring(day: number, len: number, label: string) {
     const r = 74, c = 2 * Math.PI * r, pct = Math.min(Math.max(day, 0) / len, 1);
     return (
-      <svg viewBox="0 0 180 180" className="ring" role="img" aria-label={`Cycle day ${day}, ${label}`}>
+      <svg viewBox="0 0 180 180" className="cycle-ring" role="img" aria-label={`Cycle day ${day}, ${label}`}>
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#FF8AB0" />
+            <stop offset="55%" stopColor="#D6336C" />
+            <stop offset="100%" stopColor="#7C3AED" />
+          </linearGradient>
+        </defs>
+        <circle cx="90" cy="90" r="62" className="ring-core" />
         <circle cx="90" cy="90" r={r} className="ring-bg" />
         <circle cx="90" cy="90" r={r} className="ring-fg" strokeDasharray={`${(c * pct).toFixed(1)} ${c.toFixed(1)}`} transform="rotate(-90 90 90)" />
         <text x="90" y="88" className="ring-day">Day {day}</text>
@@ -400,7 +408,7 @@ function LogSheet({ date, S, onClose, onSaved }: { date: string; S: AppState; on
   }
 
   return (
-    <div className="modal d-block" style={{ background: 'rgba(0,0,0,.4)' }} onClick={onClose}>
+    <div className="modal d-block sheet-overlay" onClick={onClose}>
       <div className="modal-dialog modal-dialog-scrollable modal-fullscreen-sm-down" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
           <div className="modal-header border-0">

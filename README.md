@@ -18,13 +18,13 @@ Private cycle tracker on Next.js (App Router) + TypeScript + Tailwind CSS + Driz
 | Phase | Scope | Status |
 |---|---|---|
 | 0. Setup | Next.js + TypeScript + Tailwind, Drizzle, Auth.js, zod, vitest, configs | Done |
-| 1. Data layer | Postgres schema (`src/lib/schema.ts`) and Drizzle client (`src/lib/db.ts`) | Done; needs a database |
+| 1. Data layer | Postgres schema (`src/lib/schema.ts`) and Drizzle client (`src/lib/db.ts`) | Done; schema pushed to Neon |
 | 2. Logic + tests | Port `predict.ts`, `dates.ts`, `periods.ts`; port prediction tests | Done; 7 tests pass |
-| 3. Auth | Login, register, session helper, route protection in `src/proxy.ts` | Done; needs runtime check |
-| 4. Core app | Tabs, ring, calendar, log sheet, server actions scoped to session user | Done; needs runtime check |
+| 3. Auth | Login, register, session helper, route protection in `src/proxy.ts` | Done; register and sign-in checked against Neon |
+| 4. Core app | Tabs, ring, calendar, log sheet, server actions scoped to session user | Done; page loads with live data; full smoke test open |
 | 5. Share + export | `/share/[token]` page, share panel, `/api/export` CSV | Done; needs runtime check |
 | 6. Migration | `scripts/migrate-from-php.ts` from old SQLite or JSON export | Done; needs a database |
-| 7. Deploy + verify | Create Postgres, set env vars, push schema, run migration, deploy | Open |
+| 7. Deploy + verify | Neon Postgres connected and schema pushed; Vercel deploy | Open |
 
 ## Setup
 
